@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Alamos">
+<title>Alamos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f0;
+    --text2: #888;
+    --text3: #555;
+    --gold: #c9a84c;
+    --gold-dim: rgba(201,168,76,0.15);
+    --green: #4caf7a;
+    --green-dim: rgba(76,175,122,0.12);
+    --red: #e05555;
+    --red-dim: rgba(224,85,85,0.12);
+    --portfolio: #c9a84c;
+    --ongoing: #6b9fff;
+    --rejected: #888;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .app {
+    max-width: 430px;
+    margin: 0 auto;
+    padding-top: calc(var(--safe-top) + 16px);
+    padding-bottom: calc(var(--safe-bottom) + 80px);
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .header-wordmark {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .header-title {
+    font-size: 22px;
+    font-weight: 300;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  .refresh-btn {
+    background: none;
+    border: 0.5px solid var(--border2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .refresh-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .refresh-btn.spinning .spin-icon { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin-icon { display: inline-block; font-size: 12px; }
+
+  /* SUMMARY BAR */
+  .summary { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 20px; }
+  .sum-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .sum-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--text3); letter-spacing: 0.08em; margin-bottom: 5px; }
+  .sum-val { font-size: 17px; font-weight: 500; color: var(--text); }
+  .sum-val.pos { color: var(--green); }
+  .sum-val.neg { color: var(--red); }
+
+  /* TABS */
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .tab {
+    flex: 1;
+    padding: 9px 4px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.06em;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text3);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .tab.active-portfolio { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+  .tab.active-ongoing { background: rgba(107,159,255,0.12); border-color: #6b9fff; color: #6b9fff; }
+  .tab.active-rejected { background: var(--surface2); border-color: var(--border2); color: var(--text2); }
+
+  /* STOCK CARD */
+  .stock-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .stock-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--card-accent, var(--border2));
+  }
+  .stock-card.portfolio-card { --card-accent: var(--gold); }
+  .stock-card.ongoing-card { --card-accent: #6b9fff; }
+  .stock-card.rejected-card { --card-accent: var(--text3); }
+
+  .card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+  .card-left {}
+  .ticker { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .exchange { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--text3); letter-spacing: 0.06em; }
+  .company { font-size: 13px; color: var(--text2); margin-top: 3px; }
+  .card-right { text-align: right; }
+  .live-price { font-family: 'DM Mono', monospace; font-size: 17px; font-weight: 500; color: var(--text); }
+  .price-meta { font-size: 10px; color: var(--text3); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .price-loading { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+  /* SCENARIOS */
+  .scenarios { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin-bottom: 12px; }
+  .scenario {
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 8px;
+    background: var(--surface2);
+  }
+  .sc-label { font-size: 9px; font-family: 'DM Mono', monospace; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 5px; }
+  .sc-irr { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500; }
+  .sc-moic { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .sc-irr.pos { color: var(--green); }
+  .sc-irr.neg { color: var(--red); }
+  .sc-irr.neu { color: var(--text2); }
+
+  /* PT ROWS */
+  .pt-section { border-top: 0.5px solid var(--border); padding-top: 10px; }
+  .pt-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; }
+  .pt-key { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+  .pt-val { font-size: 12px; font-family: 'DM Mono', monospace; color: var(--text2); }
+  .card-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .del-btn { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--text3); background: none; border: 0.5px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; transition: all 0.15s; }
+  .del-btn:hover { border-color: var(--red); color: var(--red); }
+
+  /* EDITABLE PRICE FIELD */
+  .edit-price-wrap { display: flex; align-items: center; gap: 4px; }
+  .edit-price-input {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    background: transparent;
+    border: none;
+    border-bottom: 0.5px solid var(--gold);
+    padding: 0 2px;
+    width: 90px;
+    text-align: right;
+    outline: none;
+  }
+  .edit-price-input:focus { border-bottom-color: var(--gold); }
+
+  /* EMPTY */
+  .empty { text-align: center; padding: 50px 20px; color: var(--text3); font-size: 13px; font-family: 'DM Mono', monospace; letter-spacing: 0.05em; }
+
+  /* ADD FORM */
+  .add-section { margin-top: 20px; }
+  .section-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 10px; }
+  .add-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 16px; padding: 16px; }
+  .field-group { margin-bottom: 12px; }
+  .field-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--text3); letter-spacing: 0.08em; margin-bottom: 5px; }
+  .field-row { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .field-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  input, select {
+    width: 100%;
+    padding: 9px 11px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus { border-color: var(--gold); }
+  input::placeholder { color: var(--text3); }
+  .add-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 12px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em;
+    font-weight: 500;
+    background: var(--gold);
+    color: #0a0a0a;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .add-btn:hover { opacity: 0.85; }
+  .add-btn:active { opacity: 0.7; transform: scale(0.99); }
+
+  /* API key section */
+  .api-section { margin-top: 16px; }
+  .api-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px; }
+  .api-title { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--gold); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .api-desc { font-size: 11px; color: var(--text3); line-height: 1.6; margin-bottom: 10px; }
+  .api-desc a { color: var(--gold); text-decoration: none; }
+  .api-input-row { display: flex; gap: 8px; }
+  .api-input-row input { flex: 1; font-size: 11px; font-family: 'DM Mono', monospace; }
+  .api-save-btn {
+    padding: 9px 14px;
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.08em;
+    background: transparent;
+    border: 0.5px solid var(--gold);
+    border-radius: 8px;
+    color: var(--gold);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .api-save-btn:hover { background: var(--gold-dim); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: calc(var(--safe-bottom) + 24px);
+    left: 50%; transform: translateX(-50%);
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+    border-radius: 20px;
+    padding: 10px 20px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text2);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  .install-hint {
+    text-align: center;
+    margin-top: 24px;
+    padding: 12px;
+    border: 0.5px dashed var(--border);
+    border-radius: 10px;
+  }
+  .install-hint p { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <div class="header-wordmark">Alamos Global Equities</div>
+      <div class="header-title">Watchlist</div>
+    </div>
+    <button class="refresh-btn" onclick="refreshPrices()" id="refresh-btn">
+      <span class="spin-icon" id="spin-icon">&#8635;</span>
+      <span id="refresh-label">Refresh</span>
+    </button>
+  </div>
+
+  <div class="summary" id="summary-bar"></div>
+
+  <div class="tabs">
+    <button class="tab active-portfolio" onclick="setTab('Portfolio')" id="tab-Portfolio">Portfolio</button>
+    <button class="tab" onclick="setTab('Ongoing')" id="tab-Ongoing">Ongoing</button>
+    <button class="tab" onclick="setTab('Rejected')" id="tab-Rejected">Rejected</button>
+  </div>
+
+  <div id="stock-list"></div>
+
+  <div class="add-section">
+    <div class="section-label">Add position</div>
+    <div class="add-card">
+      <div class="field-group">
+        <div class="field-label">Ticker (Yahoo Finance format)</div>
+        <input id="f-ticker" placeholder="META / GOOG / AMZN" />
+      </div>
+      <div class="field-row field-group">
+        <div>
+          <div class="field-label">Company</div>
+          <input id="f-company" placeholder="Meta" />
+        </div>
+        <div>
+          <div class="field-label">Category</div>
+          <select id="f-cat">
+            <option>Portfolio</option>
+            <option>Ongoing</option>
+            <option>Rejected</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row field-group">
+        <div>
+          <div class="field-label">Current price (manual)</div>
+          <input id="f-price" type="number" step="0.01" placeholder="595.00" />
+        </div>
+        <div>
+          <div class="field-label">Horizon (years)</div>
+          <input id="f-years" type="number" placeholder="5" value="5" />
+        </div>
+      </div>
+      <div class="field-label">Price targets</div>
+      <div class="field-row-3 field-group">
+        <div>
+          <div class="field-label">Base</div>
+          <input id="f-base" type="number" step="0.01" placeholder="850" />
+        </div>
+        <div>
+          <div class="field-label">Best</div>
+          <input id="f-best" type="number" step="0.01" placeholder="1200" />
+        </div>
+        <div>
+          <div class="field-label">Downside</div>
+          <input id="f-down" type="number" step="0.01" placeholder="650" />
+        </div>
+      </div>
+      <button class="add-btn" onclick="addStock()">+ Add to watchlist</button>
+    </div>
+  </div>
+
+  <div class="api-section">
+    <div class="section-label">Live prices (optional)</div>
+    <div class="api-card">
+      <div class="api-title">Twelve Data API</div>
+      <div class="api-desc">
+        Get a free API key at <a href="https://twelvedata.com" target="_blank">twelvedata.com</a> (800 calls/day free). Paste it below to enable live price refresh. Without it, enter prices manually.
+      </div>
+      <div class="api-input-row">
+        <input id="api-key-input" type="password" placeholder="Your API key..." />
+        <button class="api-save-btn" onclick="saveApiKey()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="install-hint">
+    <p>To install on iPhone:<br>Safari &rarr; Share &rarr; Add to Home Screen &rarr; Alamos</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'alamos_v2';
+const API_KEY_STORAGE = 'alamos_api_key';
+
+const defaultStocks = [
+  { ticker:'META', company:'Meta', category:'Portfolio', price:595.03, ptBase:850, ptBest:1200, ptDown:650, years:5 },
+  { ticker:'GOOG', company:'Alphabet', category:'Ongoing', price:315.12, ptBase:350, ptBest:450, ptDown:300, years:5 },
+  { ticker:'AMZN', company:'Amazon', category:'Ongoing', price:221.25, ptBase:325, ptBest:450, ptDown:190, years:5 },
+];
+
+let currentTab = 'Portfolio';
+let stocks = loadStocks();
+let apiKey = localStorage.getItem(API_KEY_STORAGE) || '';
+
+if (apiKey) document.getElementById('api-key-input').value = apiKey;
+
+function loadStocks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(defaultStocks));
+}
+
+function saveStocks() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stocks)); } catch(e) {}
+}
+
+function saveApiKey() {
+  apiKey = document.getElementById('api-key-input').value.trim();
+  localStorage.setItem(API_KEY_STORAGE, apiKey);
+  showToast('API key saved');
+}
+
+function calcIRR(pt, price, years) {
+  if (!pt || !price || !years || price <= 0) return null;
+  return Math.pow(pt / price, 1 / years) - 1;
+}
+
+function calcMOIC(pt, price) {
+  if (!pt || !price || price <= 0) return null;
+  return pt / price;
+}
+
+function fmtIRR(v) {
+  if (v === null) return '—';
+  return (v >= 0 ? '+' : '') + (v * 100).toFixed(0) + '%';
+}
+
+function fmtMOIC(v) {
+  if (v === null) return '—';
+  return v.toFixed(2) + 'x';
+}
+
+function fmtPrice(v) {
+  if (!v && v !== 0) return '—';
+  return '$' + parseFloat(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function irrClass(v) {
+  if (v === null) return 'neu';
+  if (v > 0.05) return 'pos';
+  if (v < 0) return 'neg';
+  return 'neu';
+}
+
+function setTab(tab) {
+  currentTab = tab;
+  ['Portfolio','Ongoing','Rejected'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    el.className = 'tab';
+    if (t === tab) {
+      if (t === 'Portfolio') el.className = 'tab active-portfolio';
+      else if (t === 'Ongoing') el.className = 'tab active-ongoing';
+      else el.className = 'tab active-rejected';
+    }
+  });
+  render();
+}
+
+function renderSummary() {
+  const filtered = stocks.filter(s => s.category === currentTab);
+  const count = filtered.length;
+  let avgIRR = null, avgMOIC = null;
+  if (count) {
+    const irrs = filtered.map(s => calcIRR(s.ptBase, s.price, s.years)).filter(v => v !== null);
+    const moics = filtered.map(s => calcMOIC(s.ptBase, s.price)).filter(v => v !== null);
+    if (irrs.length) avgIRR = irrs.reduce((a,b) => a+b, 0) / irrs.length;
+    if (moics.length) avgMOIC = moics.reduce((a,b) => a+b, 0) / moics.length;
+  }
+  const irrCls = avgIRR === null ? '' : (avgIRR > 0.05 ? 'pos' : avgIRR < 0 ? 'neg' : '');
+  document.getElementById('summary-bar').innerHTML = `
+    <div class="sum-card"><div class="sum-label">Positions</div><div class="sum-val">${count}</div></div>
+    <div class="sum-card"><div class="sum-label">Avg IRR</div><div class="sum-val ${irrCls}">${avgIRR !== null ? fmtIRR(avgIRR) : '—'}</div></div>
+    <div class="sum-card"><div class="sum-label">Avg MOIC</div><div class="sum-val">${avgMOIC !== null ? fmtMOIC(avgMOIC) : '—'}</div></div>
+  `;
+}
+
+function render() {
+  renderSummary();
+  const filtered = stocks.filter(s => s.category === currentTab);
+  const list = document.getElementById('stock-list');
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty">no positions</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(s => {
+    const idx = stocks.indexOf(s);
+    const iBase = calcIRR(s.ptBase, s.price, s.years);
+    const iBest = calcIRR(s.ptBest, s.price, s.years);
+    const iDown = calcIRR(s.ptDown, s.price, s.years);
+    const mBase = calcMOIC(s.ptBase, s.price);
+    const mBest = calcMOIC(s.ptBest, s.price);
+    const mDown = calcMOIC(s.ptDown, s.price);
+    const catClass = s.category === 'Portfolio' ? 'portfolio-card' : s.category === 'Ongoing' ? 'ongoing-card' : 'rejected-card';
+
+    return `
+    <div class="stock-card ${catClass}">
+      <div class="card-header">
+        <div class="card-left">
+          <div class="ticker">${s.ticker}</div>
+          <div class="company">${s.company}</div>
+        </div>
+        <div class="card-right">
+          <div class="edit-price-wrap">
+            <input class="edit-price-input" type="number" step="0.01"
+              value="${parseFloat(s.price).toFixed(2)}"
+              onchange="updatePrice(${idx}, this.value)"
+              title="Edit price" />
+          </div>
+          <div class="price-meta">${s.years}yr horizon</div>
+        </div>
+      </div>
+
+      <div class="scenarios">
+        <div class="scenario">
+          <div class="sc-label">Base</div>
+          <div class="sc-irr ${irrClass(iBase)}">${fmtIRR(iBase)}</div>
+          <div class="sc-moic">${fmtMOIC(mBase)}</div>
+        </div>
+        <div class="scenario">
+          <div class="sc-label">Best</div>
+          <div class="sc-irr ${irrClass(iBest)}">${fmtIRR(iBest)}</div>
+          <div class="sc-moic">${fmtMOIC(mBest)}</div>
+        </div>
+        <div class="scenario">
+          <div class="sc-label">Downside</div>
+          <div class="sc-irr ${irrClass(iDown)}">${fmtIRR(iDown)}</div>
+          <div class="sc-moic">${fmtMOIC(mDown)}</div>
+        </div>
+      </div>
+
+      <div class="pt-section">
+        <div class="pt-row"><span class="pt-key">PT Base</span><span class="pt-val">${fmtPrice(s.ptBase)}</span></div>
+        <div class="pt-row"><span class="pt-key">PT Best</span><span class="pt-val">${fmtPrice(s.ptBest)}</span></div>
+        <div class="pt-row"><span class="pt-key">PT Downside</span><span class="pt-val">${fmtPrice(s.ptDown)}</span></div>
+      </div>
+      <div class="card-actions">
+        <button class="del-btn" onclick="deleteStock(${idx})">remove</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updatePrice(idx, val) {
+  const p = parseFloat(val);
+  if (!isNaN(p) && p > 0) {
+    stocks[idx].price = p;
+    saveStocks();
+    renderSummary();
+  }
+}
+
+function addStock() {
+  const ticker = document.getElementById('f-ticker').value.trim().toUpperCase();
+  const company = document.getElementById('f-company').value.trim();
+  const category = document.getElementById('f-cat').value;
+  const price = parseFloat(document.getElementById('f-price').value);
+  const years = parseFloat(document.getElementById('f-years').value) || 5;
+  const ptBase = parseFloat(document.getElementById('f-base').value);
+  const ptBest = parseFloat(document.getElementById('f-best').value);
+  const ptDown = parseFloat(document.getElementById('f-down').value);
+
+  if (!ticker || !company || isNaN(price) || isNaN(ptBase) || isNaN(ptBest) || isNaN(ptDown)) {
+    showToast('Fill all fields'); return;
+  }
+
+  stocks.push({ ticker, company, category, price, ptBase, ptBest, ptDown, years });
+  saveStocks();
+
+  ['f-ticker','f-company','f-price','f-base','f-best','f-down'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-years').value = '5';
+
+  setTab(category);
+  showToast(ticker + ' added');
+}
+
+function deleteStock(idx) {
+  const name = stocks[idx].ticker;
+  stocks.splice(idx, 1);
+  saveStocks();
+  render();
+  showToast(name + ' removed');
+}
+
+async function refreshPrices() {
+  if (!apiKey) {
+    showToast('Add API key to refresh prices');
+    return;
+  }
+
+  const btn = document.getElementById('refresh-btn');
+  const icon = document.getElementById('spin-icon');
+  const label = document.getElementById('refresh-label');
+  btn.classList.add('spinning');
+  label.textContent = 'Loading';
+
+  const tickers = [...new Set(stocks.map(s => s.ticker))];
+  const symbols = tickers.join(',');
+
+  try {
+    const res = await fetch(
+      `https://api.twelvedata.com/price?symbol=${symbols}&apikey=${apiKey}`
+    );
+    const data = await res.json();
+
+    let updated = 0;
+    stocks.forEach(s => {
+      const entry = tickers.length === 1 ? data : data[s.ticker];
+      if (entry && entry.price && !entry.status) {
+        s.price = parseFloat(parseFloat(entry.price).toFixed(2));
+        updated++;
+      }
+    });
+
+    saveStocks();
+    render();
+    showToast(updated > 0 ? `${updated} prices updated` : 'No prices updated — check API key');
+  } catch(e) {
+    showToast('Price fetch failed');
+  } finally {
+    btn.classList.remove('spinning');
+    label.textContent = 'Refresh';
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+render();
+</script>
+</body>
+</html>
